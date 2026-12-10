@@ -58,6 +58,7 @@ import com.starbuck.moneytracker.repository.TransactionRepository;
 import com.starbuck.moneytracker.repository.UserRepository;
 import com.starbuck.moneytracker.repository.WalletRepository;
 import com.starbuck.moneytracker.service.BalanceSyncService;
+import com.starbuck.moneytracker.service.WalletLookupService;
 import com.starbuck.moneytracker.service.WalletService;
 import com.starbuck.moneytracker.testsupport.MySqlContainerTest;
 import com.starbuck.moneytracker.util.CurrentUserUtil;
@@ -68,6 +69,9 @@ public class WalletServiceTest extends MySqlContainerTest {
 
     @Autowired
     WalletService walletService;
+
+    @Autowired
+    WalletLookupService walletLookupService;
 
     @Autowired
     UserRepository userRepository;
@@ -468,7 +472,7 @@ public class WalletServiceTest extends MySqlContainerTest {
         var wallet = walletService.createWallet(command);
 
         // When
-        var foundWallet = walletService.getWalletById(wallet.getId());
+        var foundWallet = walletLookupService.getWalletById(wallet.getId());
 
         // Then
         assertEquals(wallet.getId(), foundWallet.getId());
@@ -500,7 +504,7 @@ public class WalletServiceTest extends MySqlContainerTest {
         assertEquals(GeneralStatusEnum.DISABLED, deletedWallet.getStatus());
 
         assertThrows(EntityNotFoundException.class, () -> {
-            walletService.getWalletById(wallet.getId());
+            walletLookupService.getWalletById(wallet.getId());
         });
 
         walletRepo.delete(deletedWallet);
@@ -609,7 +613,7 @@ public class WalletServiceTest extends MySqlContainerTest {
 
         // When
         assertThrows(EntityNotFoundException.class, () -> {
-            walletService.getWalletById(anotherUserWallet.getId());
+            walletLookupService.getWalletById(anotherUserWallet.getId());
         });
 
         // Then

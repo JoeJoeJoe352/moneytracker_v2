@@ -56,7 +56,7 @@ import com.starbuck.moneytracker.repository.TransactionRepository;
 import com.starbuck.moneytracker.service.CategoryService;
 import com.starbuck.moneytracker.service.TransactionDetailService;
 import com.starbuck.moneytracker.service.TransactionService;
-import com.starbuck.moneytracker.service.WalletService;
+import com.starbuck.moneytracker.service.WalletLookupService;
 import com.starbuck.moneytracker.testutils.AssertUtil;
 import com.starbuck.moneytracker.util.CurrentUserUtil;
 import com.starbuck.moneytracker.util.HistoryQueryHelper;
@@ -87,7 +87,7 @@ class TransactionServiceTest {
     private ConversionService conversionService;
 
     @Mock
-    private WalletService walletService;
+    private WalletLookupService walletLookupService;
 
     @Mock
     private BalanceSyncRepository balanceSyncRepo;
@@ -112,7 +112,7 @@ class TransactionServiceTest {
         var transactionDetailService = new TransactionDetailService(
                 transactionDetailRepo, categoryService, transactionDetailCategoryRepository, detailFactory);
         transactionService = new TransactionService(
-                transactionRepo, transactionDetailService, currentUser, walletService, balanceSyncRepo);
+                transactionRepo, transactionDetailService, currentUser, walletLookupService, balanceSyncRepo);
     }
 
     @BeforeEach
@@ -128,7 +128,7 @@ class TransactionServiceTest {
         });
         Mockito.lenient().when(currentUser.getUser()).thenReturn(new User(1L, "name", "password", "email"));
         Mockito.lenient()
-                .when(walletService.getWalletById(anyLong()))
+                .when(walletLookupService.getWalletById(anyLong()))
                 .thenReturn(
                         new Wallet("wallet", new User(1L, "name", "password", "email"), null, WalletTypeEnum.DEFAULT));
     }

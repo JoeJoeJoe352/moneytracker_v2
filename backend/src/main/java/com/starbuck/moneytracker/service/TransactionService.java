@@ -33,7 +33,7 @@ public class TransactionService {
     private final TransactionRepository transactionRepo;
     private final TransactionDetailService transactionDetailService;
     private final CurrentUserUtil currentUser;
-    private final WalletService walletService;
+    private final WalletLookupService walletLookupService;
     private final BalanceSyncRepository balanceSyncRepo;
 
     private final CostCalculatorDomainService costCalculator = new CostCalculatorDomainService();
@@ -42,12 +42,12 @@ public class TransactionService {
             TransactionRepository transactionRepo,
             TransactionDetailService transactionDetailService,
             CurrentUserUtil currentUser,
-            WalletService walletService,
+            WalletLookupService walletLookupService,
             BalanceSyncRepository balanceSyncRepo) {
         this.transactionRepo = transactionRepo;
         this.transactionDetailService = transactionDetailService;
         this.currentUser = currentUser;
-        this.walletService = walletService;
+        this.walletLookupService = walletLookupService;
         this.balanceSyncRepo = balanceSyncRepo;
     }
 
@@ -78,8 +78,8 @@ public class TransactionService {
                 || dstCommand.getSpecialType() != TransactionSpecialTypeEnum.TRANSFER) {
             throw new IllegalArgumentException("Both sides of a transaction pair must be TRANSFER type");
         }
-        Wallet srcWallet = walletService.getWalletById(srcCommand.getWalletId());
-        Wallet dstWallet = walletService.getWalletById(dstCommand.getWalletId());
+        Wallet srcWallet = walletLookupService.getWalletById(srcCommand.getWalletId());
+        Wallet dstWallet = walletLookupService.getWalletById(dstCommand.getWalletId());
 
         if (srcWallet.getCurrencyCode() != dstWallet.getCurrencyCode()) {
             throw new IllegalArgumentException("Both sides of a transaction pair must have the same currency");
@@ -95,7 +95,7 @@ public class TransactionService {
      * wallet és a kategóriák id-ját ellenőrzi, hogy a userhez tartoznak-e
      */
     private Transaction saveNewTransaction(TransactionSaveCommand command, TransactionSpecialTypeEnum specialType) {
-        Wallet wallet = walletService.getWalletById(command.getWalletId());
+        Wallet wallet = walletLookupService.getWalletById(command.getWalletId());
 
         Transaction savedTransactionModel = this.transactionRepo.save(new Transaction(
                 command.getTransactionName(),
@@ -144,7 +144,7 @@ public class TransactionService {
      */
     @Transactional
     public void updateTransaction(Long id, TransactionSaveCommand updateCommand) {
-        Wallet wallet = walletService.getWalletById(updateCommand.getWalletId());
+        Wallet wallet = walletLookupService.getWalletById(updateCommand.getWalletId());
 
         Transaction transaction = this.getTransactionByIdForActualUser(id);
 

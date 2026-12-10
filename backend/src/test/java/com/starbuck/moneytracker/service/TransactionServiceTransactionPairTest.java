@@ -45,7 +45,7 @@ class TransactionServiceTransactionPairTest {
     private CurrentUserUtil currentUser;
 
     @Mock
-    private WalletService walletService;
+    private WalletLookupService walletLookupService;
 
     @Mock
     private BalanceSyncRepository balanceSyncRepo;
@@ -55,7 +55,7 @@ class TransactionServiceTransactionPairTest {
     @BeforeEach
     void setUp() {
         transactionService = new TransactionService(
-                transactionRepo, transactionDetailService, currentUser, walletService, balanceSyncRepo);
+                transactionRepo, transactionDetailService, currentUser, walletLookupService, balanceSyncRepo);
     }
 
     /**
@@ -71,7 +71,7 @@ class TransactionServiceTransactionPairTest {
         assertThrows(IllegalArgumentException.class, () -> transactionService.createTransactionPair(src, dst));
 
         Mockito.verify(transactionRepo, Mockito.never()).save(any(Transaction.class));
-        Mockito.verifyNoInteractions(transactionDetailService, walletService);
+        Mockito.verifyNoInteractions(transactionDetailService, walletLookupService);
     }
 
     /**
@@ -87,7 +87,7 @@ class TransactionServiceTransactionPairTest {
         assertThrows(IllegalArgumentException.class, () -> transactionService.createTransactionPair(src, dst));
 
         Mockito.verify(transactionRepo, Mockito.never()).save(any(Transaction.class));
-        Mockito.verifyNoInteractions(transactionDetailService, walletService);
+        Mockito.verifyNoInteractions(transactionDetailService, walletLookupService);
     }
 
     /**

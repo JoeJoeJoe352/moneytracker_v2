@@ -40,7 +40,7 @@ import com.starbuck.moneytracker.service.CategoryService;
 import com.starbuck.moneytracker.service.TransactionDetailService;
 import com.starbuck.moneytracker.service.TransactionService;
 import com.starbuck.moneytracker.service.TransferTransactionService;
-import com.starbuck.moneytracker.service.WalletService;
+import com.starbuck.moneytracker.service.WalletLookupService;
 import com.starbuck.moneytracker.util.CurrentUserUtil;
 import com.starbuck.moneytracker.util.TransactionDetailFactory;
 
@@ -66,7 +66,7 @@ class TransferTransactionServiceTest {
     private CurrentUserUtil currentUser;
 
     @Mock
-    private WalletService walletService;
+    private WalletLookupService walletLookupService;
 
     @Mock
     private BalanceSyncRepository balanceSyncRepo;
@@ -90,7 +90,7 @@ class TransferTransactionServiceTest {
         var transactionDetailService = new TransactionDetailService(
                 transactionDetailRepo, categoryService, transactionDetailCategoryRepository, detailFactory);
         var transactionService = new TransactionService(
-                transactionRepo, transactionDetailService, currentUser, walletService, balanceSyncRepo);
+                transactionRepo, transactionDetailService, currentUser, walletLookupService, balanceSyncRepo);
         transferService = new TransferTransactionService(transactionService, transferSidesRepo);
 
         User user = new User(1L, "name", "password", "email");
@@ -99,8 +99,8 @@ class TransferTransactionServiceTest {
         dstWallet = new Wallet("dst", user, CurrencyEnum.HUF, WalletTypeEnum.DEFAULT);
         dstWallet.setId(2L);
 
-        Mockito.lenient().when(walletService.getWalletById(1L)).thenReturn(srcWallet);
-        Mockito.lenient().when(walletService.getWalletById(2L)).thenReturn(dstWallet);
+        Mockito.lenient().when(walletLookupService.getWalletById(1L)).thenReturn(srcWallet);
+        Mockito.lenient().when(walletLookupService.getWalletById(2L)).thenReturn(dstWallet);
         Mockito.lenient()
                 .when(transactionRepo.save(any(Transaction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -143,7 +143,8 @@ class TransferTransactionServiceTest {
      */
     @Test
     void createLinkedTransaction_throwsAndSavesNoLinkWhenDstWalletNotFound() {
-        Mockito.when(walletService.getWalletById(2L)).thenThrow(new EntityNotFoundException("Wallet not found: 2"));
+        Mockito.when(walletLookupService.getWalletById(2L))
+                .thenThrow(new EntityNotFoundException("Wallet not found: 2"));
 
         assertThrows(EntityNotFoundException.class, () -> {
             transferService.createLinkedTransaction(createCommand());
