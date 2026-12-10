@@ -386,6 +386,16 @@ public class RecurringTransactionServiceTest {
         verify(recurringTransactionRepo, never()).delete(any());
     }
 
+    @Test
+    void testDeleteAllForWallet() {
+        var recurringTransactions = List.of(existing(), existing());
+        when(recurringTransactionRepo.findByWalletId(1L)).thenReturn(recurringTransactions);
+
+        service.deleteAllForWallet(1L);
+
+        verify(recurringTransactionRepo).deleteAll(recurringTransactions);
+    }
+
     private RecurringTransactionSaveCommand command(LocalDate startDate, List<Long> categoryIds, Long walletId) {
         return command(startDate, categoryIds, walletId, false);
     }

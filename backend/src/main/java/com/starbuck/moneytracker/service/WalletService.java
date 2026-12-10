@@ -26,7 +26,6 @@ import com.starbuck.moneytracker.entity.enums.GeneralStatusEnum;
 import com.starbuck.moneytracker.entity.enums.WalletTypeEnum;
 import com.starbuck.moneytracker.exception.EntityNotFoundException;
 import com.starbuck.moneytracker.mapper.RecurringTransactionMapper;
-import com.starbuck.moneytracker.repository.RecurringTransactionRepository;
 import com.starbuck.moneytracker.repository.WalletRepository;
 import com.starbuck.moneytracker.util.CurrentUserUtil;
 import com.starbuck.moneytracker.util.UserDateUtil;
@@ -39,8 +38,7 @@ public class WalletService {
     private final CurrentUserUtil userUtil;
     private final UserDateUtil userDateUtil;
     private final WalletLookupService walletLookupService;
-    // a RecurringTransactionService helyett a repository, mert az a WalletService-től függ
-    private final RecurringTransactionRepository recurringTransactionRepo;
+    private final RecurringTransactionService recurringTransactionService;
     private final RecurringTransactionMapper recurringTransactionMapper;
 
     public WalletService(
@@ -49,14 +47,14 @@ public class WalletService {
             CurrentUserUtil userUtil,
             UserDateUtil userDateUtil,
             WalletLookupService walletLookupService,
-            RecurringTransactionRepository recurringTransactionRepo,
+            RecurringTransactionService recurringTransactionService,
             RecurringTransactionMapper recurringTransactionMapper) {
         this.walletRepo = walletRepo;
         this.messageSource = messageSource;
         this.userUtil = userUtil;
         this.userDateUtil = userDateUtil;
         this.walletLookupService = walletLookupService;
-        this.recurringTransactionRepo = recurringTransactionRepo;
+        this.recurringTransactionService = recurringTransactionService;
         this.recurringTransactionMapper = recurringTransactionMapper;
     }
 
@@ -121,7 +119,7 @@ public class WalletService {
 
         // egy lekérdezéssel az összes, walletenként csoportosítva (a lekérdezés sorrendje megmarad)
         Map<Long, List<RecurringTransactionResponseDto>> recurringTransactionsByWalletId =
-                recurringTransactionRepo.findAllForUser(userId).stream()
+                recurringTransactionService.listRecurringTransactions().stream()
                         .collect(Collectors.groupingBy(
                                 r -> r.getWallet().getId(),
                                 Collectors.mapping(recurringTransactionMapper::toDto, Collectors.toList())));
@@ -183,7 +181,7 @@ public class WalletService {
         walletRepo.save(walletFromDb);
 
         // törölt walletből már nem generálódna tranzakció, a listában se maradjanak meg
-        recurringTransactionRepo.deleteAll(recurringTransactionRepo.findByWalletId(id));
+        recurringTransactionService.deleteAllForWallet(id);
     }
 
     /**

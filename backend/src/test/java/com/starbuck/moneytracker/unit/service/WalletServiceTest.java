@@ -26,8 +26,8 @@ import com.starbuck.moneytracker.entity.enums.CurrencyEnum;
 import com.starbuck.moneytracker.entity.enums.WalletTypeEnum;
 import com.starbuck.moneytracker.exception.EntityNotFoundException;
 import com.starbuck.moneytracker.mapper.RecurringTransactionMapper;
-import com.starbuck.moneytracker.repository.RecurringTransactionRepository;
 import com.starbuck.moneytracker.repository.WalletRepository;
+import com.starbuck.moneytracker.service.RecurringTransactionService;
 import com.starbuck.moneytracker.service.WalletLookupService;
 import com.starbuck.moneytracker.service.WalletService;
 import com.starbuck.moneytracker.util.CurrentUserUtil;
@@ -52,7 +52,7 @@ public class WalletServiceTest {
     private WalletLookupService walletLookupService;
 
     @Mock
-    private RecurringTransactionRepository recurringTransactionRepo;
+    private RecurringTransactionService recurringTransactionService;
 
     @Mock
     private RecurringTransactionMapper recurringTransactionMapper;
@@ -71,7 +71,7 @@ public class WalletServiceTest {
                 currentUser,
                 userDateUtil,
                 walletLookupService,
-                recurringTransactionRepo,
+                recurringTransactionService,
                 recurringTransactionMapper);
         lenient().when(currentUser.getUser()).thenReturn(user);
     }

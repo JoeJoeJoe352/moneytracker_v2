@@ -249,6 +249,18 @@ public class RecurringTransactionService {
     }
 
     /**
+     * Törli a wallet összes ismétlődő tranzakcióját (soft delete). A már
+     * létrejött tranzakciók megmaradnak. A wallet jogosultság ellenőrzése a hívó
+     * feladata
+     *
+     * @param walletId
+     */
+    @Transactional
+    public void deleteAllForWallet(long walletId) {
+        recurringTransactionRepo.deleteAll(recurringTransactionRepo.findByWalletId(walletId));
+    }
+
+    /**
      * Létrehozza a kapcsolatokat az ismétlődő tranzakció és a kategóriái között
      *
      * @param recurringTransaction
