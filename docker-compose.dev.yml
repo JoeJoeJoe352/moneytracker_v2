@@ -16,6 +16,8 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root
       JWT_SECRET: yP/NLoOH1NhizUUekbkBz9mzr1QKumOAQ4hTZF4mD7Q= # csak lokális dev célra
+      APP_COOKIE_SECURE: "false" # HTTP-n, LAN IP-ről (pl. telefonról) is működjön a bejelentkezés
+      APP_CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://192.168.*.*:3000" # LAN-ról (telefonról) is elérhető legyen
       MAVEN_OPTS: "--sun-misc-unsafe-memory-access=allow" # a "terminally deprecated method" warning hibaüzenet eltüntetése
     depends_on:
       db:

@@ -1,5 +1,6 @@
 package com.starbuck.moneytracker.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -27,8 +28,17 @@ public class SecurityConfig implements WebMvcConfigurer {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter) {
+    /**
+     * Engedélyezett frontend origin minták (vesszővel elválasztva, pl. "http://192.168.*.*:3000").
+     * Dev-ben a LAN IP is kell, hogy telefonról is elérhető legyen az app.
+     */
+    private final String[] allowedOriginPatterns;
+
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthFilter,
+            @Value("${app.cors.allowed-origins:http://localhost:3000}") String[] allowedOriginPatterns) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.allowedOriginPatterns = allowedOriginPatterns;
     }
 
     /**
@@ -66,7 +76,7 @@ public class SecurityConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins("http://localhost:3000") // TODO frontend url
+                .allowedOriginPatterns(allowedOriginPatterns) // app.cors.allowed-origins
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true); // backend fogadja a cookie-kat
