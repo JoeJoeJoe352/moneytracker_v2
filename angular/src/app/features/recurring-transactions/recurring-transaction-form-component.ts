@@ -64,8 +64,10 @@ export class RecurringTransactionFormComponent implements OnChanges {
     protected readonly userData = inject(UserDataStore);
     protected readonly walletUtil = inject(WalletDataUtil);
 
+    /**
+     * Interval típusok a dropdownba
+     */
     protected readonly recurrenceIntervals = Object.values(RecurrenceIntervalEnum);
-
     /**
      * Form disabled-e (pl.: mentéskor)
      */
@@ -82,24 +84,23 @@ export class RecurringTransactionFormComponent implements OnChanges {
      * Kategória mentése folyamatban van-e
      */
     public isCategorySaveInProgress = input.required<boolean>();
-
+    /**
+     * Callback, ami új kategória mentésekor hajtódik végre
+     */
     public addCategoryCallback =
         input.required<(name: string) => Observable<CategoryResponseInterface>>();
     /**
      * Mentés gombra kattintott a user, a backend által várt formátumban adja át az adatokat
      */
     public saved = output<RecurringTransactionSaveRequestInterface>();
-
     /**
      * Törlés gombra kattintott a user
      */
     public deleted = output<void>();
-
     /**
      * Megállítás gombra kattintott a user
      */
     public stopped = output<void>();
-
     /**
      * Szerkesztéskor a user a mentetthez képest más ismétlődést (heti/havi) választott
      */
@@ -118,7 +119,8 @@ export class RecurringTransactionFormComponent implements OnChanges {
     );
 
     /**
-     * Form. A selectedWalletId előtt kell létrehozni, mert annak a valueChanges-ét figyeli
+     * Form adatai és validátorai
+     * A selectedWalletId előtt kell létrehozni, mert annak a valueChanges-ét figyeli
      */
     protected readonly form = this.createForm();
 
@@ -137,9 +139,13 @@ export class RecurringTransactionFormComponent implements OnChanges {
             .getWallets()
             .find((wallet) => wallet.id === this.selectedWalletId());
 
-        return selectedWallet
-            ? this.walletUtil.getCurrencySymbolForCurrencyCode(selectedWallet.currencyCode)
-            : '';
+        if (!selectedWallet) {
+            // A form létrejöttekor már van beállítva walletid és nincs nullozó gomb, tehát sosem lehet üres a selectedWalletId
+            // Tehát ha nem találunk a listában adatot, akkor biztosan gond van
+            throw new Error('Wallet with id not found: ' + this.selectedWalletId());
+        }
+
+        return this.walletUtil.getCurrencySymbolForCurrencyCode(selectedWallet.currencyCode);
     });
 
     /**
@@ -226,7 +232,6 @@ export class RecurringTransactionFormComponent implements OnChanges {
             isIncome: isIncome,
             // Frontenden mindig pozitív összeg szerepel az inputban
             price: isIncome ? recurringTransaction.priceSum : recurringTransaction.priceSum * -1,
-            // A backend a következő esedékességhez hasonlít: ha ez változik, újraállítja a dátumokat
             date: this.timeHelper.stringToDate(recurringTransaction.nextOccurrenceDate),
             recurrenceInterval: recurringTransaction.recurrenceInterval,
             walletId: recurringTransaction.wallet.id,

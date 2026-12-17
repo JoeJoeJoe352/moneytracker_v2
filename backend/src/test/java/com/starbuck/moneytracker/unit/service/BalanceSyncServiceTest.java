@@ -42,6 +42,7 @@ import com.starbuck.moneytracker.exception.EntityNotFoundException;
 import com.starbuck.moneytracker.repository.BalanceSyncRepository;
 import com.starbuck.moneytracker.service.BalanceSyncService;
 import com.starbuck.moneytracker.service.TransactionService;
+import com.starbuck.moneytracker.service.WalletLookupService;
 import com.starbuck.moneytracker.service.WalletService;
 import com.starbuck.moneytracker.util.TransactionFactory;
 import com.starbuck.moneytracker.util.UserDateUtil;
@@ -57,6 +58,9 @@ public class BalanceSyncServiceTest {
 
     @Mock
     private MessageSource messageSource;
+
+    @Mock
+    private WalletLookupService walletLookupService;
 
     @Mock
     private WalletService walletService;
@@ -76,7 +80,13 @@ public class BalanceSyncServiceTest {
     void setUp() {
         var transactionFactory = new TransactionFactory(messageSource);
         balanceSyncService = new BalanceSyncService(
-                walletService, transactionService, balanceSyncRepo, transactionFactory, new UserDateUtil(CLOCK), CLOCK);
+                walletLookupService,
+                walletService,
+                transactionService,
+                balanceSyncRepo,
+                transactionFactory,
+                new UserDateUtil(CLOCK),
+                CLOCK);
     }
 
     @Test
@@ -88,7 +98,7 @@ public class BalanceSyncServiceTest {
 
     @Test
     void testSyncWalletNotExistingWallet() {
-        when(walletService.getWalletByIdForUpdate(5L)).thenThrow(new EntityNotFoundException("Wallet not found"));
+        when(walletLookupService.getWalletByIdForUpdate(5L)).thenThrow(new EntityNotFoundException("Wallet not found"));
 
         BalanceSyncCommand command = new BalanceSyncCommand(5, new BigDecimal(50));
         assertThrowsExactly(EntityNotFoundException.class, () -> {
@@ -99,7 +109,7 @@ public class BalanceSyncServiceTest {
     @Test
     void testSyncWalletCreateOnlySyncEntry() {
         // GIVEN
-        when(walletService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
         when(walletService.getBalanceForWallet(1L)).thenReturn(new BigDecimal("50.00"));
 
         var actualDate = TODAY;
@@ -128,7 +138,7 @@ public class BalanceSyncServiceTest {
         when(messageSource.getMessage(eq("synchronizeTransactionNamePrefix"), any(), any(Locale.class)))
                 .thenReturn("Szinkronizálás");
 
-        when(walletService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
         // 60 a balance, de a user szerint 50-et számolt össze magánál, tehát egy 10-es
         // kiadású tranzakciónak kell létrejönnie
         when(walletService.getBalanceForWallet(1L)).thenReturn(new BigDecimal("60.00"));
@@ -169,7 +179,7 @@ public class BalanceSyncServiceTest {
         when(messageSource.getMessage(eq("synchronizeTransactionNamePrefix"), any(), any(Locale.class)))
                 .thenReturn("Szinkronizálás");
 
-        when(walletService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
         // 60 a balance, de a user szerint 100-at számolt össze magánál, tehát egy 40-es
         // bevételi tranzakciónak kell létrejönnie
         when(walletService.getBalanceForWallet(1L)).thenReturn(new BigDecimal("60.00"));
@@ -227,7 +237,7 @@ public class BalanceSyncServiceTest {
         when(messageSource.getMessage(eq("synchronizeTransactionNamePrefix"), any(), any(Locale.class)))
                 .thenReturn("Szinkronizálás");
 
-        when(walletService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
         when(walletService.getBalanceForWallet(1L)).thenReturn(new BigDecimal(balanceInDb));
         var createdTransaction = new Transaction();
         when(transactionService.createTransaction(any())).thenReturn(createdTransaction);
@@ -260,7 +270,7 @@ public class BalanceSyncServiceTest {
     @Test
     void testSyncWalletCreateOnlySyncEntryWithNegativeBalance() {
         // GIVEN
-        when(walletService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletByIdForUpdate(1L)).thenReturn(wallet);
         when(walletService.getBalanceForWallet(1L)).thenReturn(new BigDecimal("-50.00"));
 
         BalanceSyncCommand command = new BalanceSyncCommand(1L, new BigDecimal("-50.00"));

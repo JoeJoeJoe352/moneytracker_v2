@@ -16,6 +16,7 @@ import com.starbuck.moneytracker.util.UserDateUtil;
 @Service
 public class BalanceSyncService {
 
+    private final WalletLookupService walletLookupService;
     private final WalletService walletService;
     private final TransactionService transactionService;
     private final BalanceSyncRepository balanceSyncRepo;
@@ -24,12 +25,14 @@ public class BalanceSyncService {
     private final Clock clock;
 
     public BalanceSyncService(
+            WalletLookupService walletLookupService,
             WalletService walletService,
             TransactionService transactionService,
             BalanceSyncRepository balanceSyncRepo,
             TransactionFactory transactionFactory,
             UserDateUtil userDateUtil,
             Clock clock) {
+        this.walletLookupService = walletLookupService;
         this.walletService = walletService;
         this.transactionService = transactionService;
         this.balanceSyncRepo = balanceSyncRepo;
@@ -54,7 +57,7 @@ public class BalanceSyncService {
         // (a második kérés megvárja az elsőt, és már a korrigált egyenleget látja)
         // TODO háromszor kéri le a walletet id alapján. Itt, a getBalanceForWallet-ban
         // és a createtransaction-ben
-        var wallet = walletService.getWalletByIdForUpdate(command.getWalletId());
+        var wallet = walletLookupService.getWalletByIdForUpdate(command.getWalletId());
 
         // A sync időpontja UTC-ben (időzónától független statisztikákhoz), a korrekciós
         // tranzakció dátuma viszont üzleti dátum: ugyanennek az időpontnak a napja a user

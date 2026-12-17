@@ -36,7 +36,7 @@ public class RecurringTransactionService {
     private final RecurringTransactionRepository recurringTransactionRepo;
     private final RecurringTransactionCategoryRepository recurringTransactionCategoryRepo;
     private final CategoryService categoryService;
-    private final WalletService walletService;
+    private final WalletLookupService walletLookupService;
     private final CurrentUserUtil currentUser;
     private final TransactionService transactionService;
     private final TransactionFactory transactionFactory;
@@ -48,14 +48,14 @@ public class RecurringTransactionService {
             RecurringTransactionRepository recurringTransactionRepo,
             RecurringTransactionCategoryRepository recurringTransactionCategoryRepo,
             CategoryService categoryService,
-            WalletService walletService,
+            WalletLookupService walletLookupService,
             CurrentUserUtil currentUser,
             TransactionService transactionService,
             TransactionFactory transactionFactory) {
         this.recurringTransactionRepo = recurringTransactionRepo;
         this.recurringTransactionCategoryRepo = recurringTransactionCategoryRepo;
         this.categoryService = categoryService;
-        this.walletService = walletService;
+        this.walletLookupService = walletLookupService;
         this.currentUser = currentUser;
         this.transactionService = transactionService;
         this.transactionFactory = transactionFactory;
@@ -69,7 +69,7 @@ public class RecurringTransactionService {
      */
     @Transactional
     public RecurringTransaction createRecurringTransaction(RecurringTransactionSaveCommand command) {
-        Wallet wallet = walletService.getWalletById(command.getWalletId());
+        Wallet wallet = walletLookupService.getWalletById(command.getWalletId());
 
         RecurringTransaction recurringTransaction = new RecurringTransaction(
                 command.getName(),
@@ -93,7 +93,7 @@ public class RecurringTransactionService {
      */
     @Transactional
     public void updateRecurringTransaction(long id, RecurringTransactionSaveCommand command) {
-        Wallet wallet = walletService.getWalletById(command.getWalletId());
+        Wallet wallet = walletLookupService.getWalletById(command.getWalletId());
         RecurringTransaction recurringTransaction = this.getRecurringTransactionByIdForActualUser(id);
 
         if (command.isRestartMode()) {
@@ -246,6 +246,18 @@ public class RecurringTransactionService {
     public void deleteRecurringTransaction(long id) {
         RecurringTransaction recurringTransaction = this.getRecurringTransactionByIdForActualUser(id);
         recurringTransactionRepo.delete(recurringTransaction);
+    }
+
+    /**
+     * Törli a wallet összes ismétlődő tranzakcióját (soft delete). A már
+     * létrejött tranzakciók megmaradnak. A wallet jogosultság ellenőrzése a hívó
+     * feladata
+     *
+     * @param walletId
+     */
+    @Transactional
+    public void deleteAllForWallet(long walletId) {
+        recurringTransactionRepo.deleteAll(recurringTransactionRepo.findByWalletId(walletId));
     }
 
     /**

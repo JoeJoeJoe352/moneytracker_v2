@@ -4,13 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,8 +26,9 @@ import com.starbuck.moneytracker.entity.enums.CurrencyEnum;
 import com.starbuck.moneytracker.entity.enums.WalletTypeEnum;
 import com.starbuck.moneytracker.exception.EntityNotFoundException;
 import com.starbuck.moneytracker.mapper.RecurringTransactionMapper;
-import com.starbuck.moneytracker.repository.RecurringTransactionRepository;
 import com.starbuck.moneytracker.repository.WalletRepository;
+import com.starbuck.moneytracker.service.RecurringTransactionService;
+import com.starbuck.moneytracker.service.WalletLookupService;
 import com.starbuck.moneytracker.service.WalletService;
 import com.starbuck.moneytracker.util.CurrentUserUtil;
 import com.starbuck.moneytracker.util.UserDateUtil;
@@ -48,7 +49,10 @@ public class WalletServiceTest {
     private UserDateUtil userDateUtil;
 
     @Mock
-    private RecurringTransactionRepository recurringTransactionRepo;
+    private WalletLookupService walletLookupService;
+
+    @Mock
+    private RecurringTransactionService recurringTransactionService;
 
     @Mock
     private RecurringTransactionMapper recurringTransactionMapper;
@@ -66,9 +70,10 @@ public class WalletServiceTest {
                 messageSource,
                 currentUser,
                 userDateUtil,
-                recurringTransactionRepo,
+                walletLookupService,
+                recurringTransactionService,
                 recurringTransactionMapper);
-        when(currentUser.getUser()).thenReturn(user);
+        lenient().when(currentUser.getUser()).thenReturn(user);
     }
 
     /**
@@ -84,24 +89,8 @@ public class WalletServiceTest {
     }
 
     @Test
-    void testGetWalletById() {
-        when(walletRepo.getWalletById(1L, 1L)).thenReturn(Optional.of(wallet));
-
-        assertSame(wallet, walletService.getWalletById(1L));
-    }
-
-    @Test
-    void testGetWalletByIdNotExistingWallet() {
-        when(walletRepo.getWalletById(5L, 1L)).thenReturn(Optional.empty());
-
-        assertThrowsExactly(EntityNotFoundException.class, () -> {
-            walletService.getWalletById(5L);
-        });
-    }
-
-    @Test
     void testGetBalanceForWallet() {
-        when(walletRepo.getWalletById(1L, 1L)).thenReturn(Optional.of(wallet));
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(walletRepo.getBalanceOfWallet(1L, 1L)).thenReturn(new BigDecimal("60.00"));
 
         assertEquals(new BigDecimal("60.00"), walletService.getBalanceForWallet(1L));
@@ -109,7 +98,7 @@ public class WalletServiceTest {
 
     @Test
     void testGetBalanceForWalletNotExistingWallet() {
-        when(walletRepo.getWalletById(5L, 1L)).thenReturn(Optional.empty());
+        when(walletLookupService.getWalletById(5L)).thenThrow(new EntityNotFoundException("Wallet not found"));
 
         assertThrowsExactly(EntityNotFoundException.class, () -> {
             walletService.getBalanceForWallet(5L);

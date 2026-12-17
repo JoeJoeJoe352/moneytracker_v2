@@ -49,7 +49,7 @@ import com.starbuck.moneytracker.repository.RecurringTransactionRepository;
 import com.starbuck.moneytracker.service.CategoryService;
 import com.starbuck.moneytracker.service.RecurringTransactionService;
 import com.starbuck.moneytracker.service.TransactionService;
-import com.starbuck.moneytracker.service.WalletService;
+import com.starbuck.moneytracker.service.WalletLookupService;
 import com.starbuck.moneytracker.util.CurrentUserUtil;
 import com.starbuck.moneytracker.util.TransactionFactory;
 
@@ -71,7 +71,7 @@ public class RecurringTransactionServiceTest {
     private ConversionService conversionService;
 
     @Mock
-    private WalletService walletService;
+    private WalletLookupService walletLookupService;
 
     @Mock
     private CurrentUserUtil currentUser;
@@ -98,7 +98,7 @@ public class RecurringTransactionServiceTest {
                 recurringTransactionRepo,
                 recurringTransactionCategoryRepo,
                 categoryService,
-                walletService,
+                walletLookupService,
                 currentUser,
                 transactionService,
                 transactionFactory);
@@ -108,7 +108,7 @@ public class RecurringTransactionServiceTest {
 
     @Test
     void testCreateRecurringTransaction() {
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.save(any(RecurringTransaction.class))).thenAnswer(i -> i.getArgument(0));
 
         var result = service.createRecurringTransaction(command(START_DATE, List.of(), 1L));
@@ -129,7 +129,7 @@ public class RecurringTransactionServiceTest {
 
     @Test
     void testCreateRecurringTransactionWithoutCategories() {
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.save(any(RecurringTransaction.class))).thenAnswer(i -> i.getArgument(0));
 
         service.createRecurringTransaction(command(START_DATE, List.of(), 1L));
@@ -140,7 +140,7 @@ public class RecurringTransactionServiceTest {
 
     @Test
     void testCreateRecurringTransactionWithCategories() {
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.save(any(RecurringTransaction.class))).thenAnswer(i -> i.getArgument(0));
         when(categoryRepo.findAllByIdsForUser(List.of(10L, 11L), 1L)).thenReturn(List.of(category(10L), category(11L)));
 
@@ -157,7 +157,7 @@ public class RecurringTransactionServiceTest {
 
     @Test
     void testCreateRecurringTransactionWithForeignCategory() {
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.save(any(RecurringTransaction.class))).thenAnswer(i -> i.getArgument(0));
         // a 11-es kategória nem a useré, ezért nem jön vissza
         when(categoryRepo.findAllByIdsForUser(List.of(10L, 11L), 1L)).thenReturn(List.of(category(10L)));
@@ -170,7 +170,7 @@ public class RecurringTransactionServiceTest {
 
     @Test
     void testCreateRecurringTransactionNotExistingWallet() {
-        when(walletService.getWalletById(1L)).thenThrow(new EntityNotFoundException("Wallet not found"));
+        when(walletLookupService.getWalletById(1L)).thenThrow(new EntityNotFoundException("Wallet not found"));
 
         assertThrowsExactly(
                 EntityNotFoundException.class,
@@ -183,7 +183,7 @@ public class RecurringTransactionServiceTest {
     @Test
     void testUpdateRecurringTransaction() {
         var existing = existing();
-        when(walletService.getWalletById(2L)).thenReturn(otherWallet);
+        when(walletLookupService.getWalletById(2L)).thenReturn(otherWallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.of(existing));
 
         var command = new RecurringTransactionSaveCommand(
@@ -213,7 +213,7 @@ public class RecurringTransactionServiceTest {
     void testUpdateRecurringTransactionKeepsStartDate() {
         var existing = existing();
         existing.setNextOccurrenceDate(START_DATE.plusMonths(1));
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.of(existing));
 
         service.updateRecurringTransaction(5L, command(START_DATE.plusMonths(1), List.of(), 1L));
@@ -229,7 +229,7 @@ public class RecurringTransactionServiceTest {
     void testUpdateRecurringTransactionResetsStartDate() {
         var existing = existing();
         existing.setNextOccurrenceDate(START_DATE.plusMonths(1));
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.of(existing));
 
         var newNextOccurrenceDate = START_DATE.plusDays(10);
@@ -248,7 +248,7 @@ public class RecurringTransactionServiceTest {
         var existing = existing();
         var oldLinks = List.of(new RecurringTransactionCategory(existing, category(10L)));
         existing.setCategoryLinks(oldLinks);
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.of(existing));
         when(categoryRepo.findAllByIdsForUser(List.of(10L, 12L), 1L)).thenReturn(List.of(category(10L), category(12L)));
 
@@ -264,7 +264,7 @@ public class RecurringTransactionServiceTest {
     void testUpdateRecurringTransactionRestartsStopped() {
         var existing = existing();
         existing.setStatus(RecurringTransactionStatusEnum.STOPPED);
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.of(existing));
 
         service.updateRecurringTransaction(5L, command(START_DATE, List.of(), 1L, true));
@@ -279,7 +279,7 @@ public class RecurringTransactionServiceTest {
     @Test
     void testUpdateRecurringTransactionRestartActive() {
         var existing = existing();
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.of(existing));
 
         assertThrowsExactly(
@@ -295,7 +295,7 @@ public class RecurringTransactionServiceTest {
     void testUpdateRecurringTransactionStoppedWithoutRestart() {
         var existing = existing();
         existing.setStatus(RecurringTransactionStatusEnum.STOPPED);
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.of(existing));
 
         service.updateRecurringTransaction(5L, command(START_DATE, List.of(), 1L));
@@ -306,7 +306,7 @@ public class RecurringTransactionServiceTest {
 
     @Test
     void testUpdateRecurringTransactionNotExisting() {
-        when(walletService.getWalletById(1L)).thenReturn(wallet);
+        when(walletLookupService.getWalletById(1L)).thenReturn(wallet);
         when(recurringTransactionRepo.findByIdForUser(5L, 1L)).thenReturn(Optional.empty());
 
         assertThrowsExactly(
@@ -318,7 +318,7 @@ public class RecurringTransactionServiceTest {
 
     @Test
     void testUpdateRecurringTransactionNotExistingWallet() {
-        when(walletService.getWalletById(1L)).thenThrow(new EntityNotFoundException("Wallet not found"));
+        when(walletLookupService.getWalletById(1L)).thenThrow(new EntityNotFoundException("Wallet not found"));
 
         assertThrowsExactly(
                 EntityNotFoundException.class,
@@ -384,6 +384,16 @@ public class RecurringTransactionServiceTest {
 
         assertThrowsExactly(EntityNotFoundException.class, () -> service.deleteRecurringTransaction(5L));
         verify(recurringTransactionRepo, never()).delete(any());
+    }
+
+    @Test
+    void testDeleteAllForWallet() {
+        var recurringTransactions = List.of(existing(), existing());
+        when(recurringTransactionRepo.findByWalletId(1L)).thenReturn(recurringTransactions);
+
+        service.deleteAllForWallet(1L);
+
+        verify(recurringTransactionRepo).deleteAll(recurringTransactions);
     }
 
     private RecurringTransactionSaveCommand command(LocalDate startDate, List<Long> categoryIds, Long walletId) {
